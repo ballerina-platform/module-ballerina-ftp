@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
+- [Detach only the given service from the listener, and attach a service given a `string[]` name](https://github.com/ballerina-platform/ballerina-library/issues/9469)
 - [Report a deleted file once, however many polls listed it](https://github.com/ballerina-platform/ballerina-library/issues/9288)
 - [Report deletions when the watched directory becomes empty](https://github.com/ballerina-platform/ballerina-library/issues/9380)
 
