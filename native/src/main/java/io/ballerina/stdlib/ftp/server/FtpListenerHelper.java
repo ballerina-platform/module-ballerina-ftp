@@ -198,9 +198,11 @@ public class FtpListenerHelper {
                     listener.setFileSystemOptions(multiPathConnector.getFileSystemOptions());
 
                 } catch (FtpInvalidConfigException e) {
+                    discardConnector(ftpListener);
                     return FtpUtil.createError(e.getMessage(), findRootCause(e), InvalidConfigError.errorType());
                 } catch (RemoteFileSystemConnectorException e) {
-                    return FtpUtil.createError(e.getMessage(), findRootCause(e), Error.errorType());
+                    discardConnector(ftpListener);
+                    return FtpUtil.createError(e);
                 }
             } else {
                 // First service has no @ServiceConfig - create legacy single-path connector
@@ -272,7 +274,7 @@ public class FtpListenerHelper {
                 } catch (FtpInvalidConfigException e) {
                     return FtpUtil.createError(e.getMessage(), findRootCause(e), InvalidConfigError.errorType());
                 } catch (RemoteFileSystemConnectorException e) {
-                    return FtpUtil.createError(e.getMessage(), findRootCause(e), Error.errorType());
+                    return FtpUtil.createError(e);
                 }
             }
         }
@@ -354,6 +356,11 @@ public class FtpListenerHelper {
             context.setCaller(caller);
         }
         return null;
+    }
+
+    private static void discardConnector(BObject ftpListener) {
+        // A failed first service leaves no connector, so a later attach is again a first service.
+        ftpListener.addNativeData(FtpConstants.FTP_SERVER_CONNECTOR, null);
     }
 
     private static Object createMultiPathConnector(BObject ftpListener, FtpListener listener) {
