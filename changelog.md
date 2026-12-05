@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
+- [Count a circuit breaker failure whose request ends in a later bucket](https://github.com/ballerina-platform/ballerina-library/issues/9423)
+- [Return an `ftp:InvalidConfigError` for an invalid circuit breaker configuration, before connecting](https://github.com/ballerina-platform/ballerina-library/issues/9466)
 - [Report a deleted file once, however many polls listed it](https://github.com/ballerina-platform/ballerina-library/issues/9288)
 - [Report deletions when the watched directory becomes empty](https://github.com/ballerina-platform/ballerina-library/issues/9380)
 

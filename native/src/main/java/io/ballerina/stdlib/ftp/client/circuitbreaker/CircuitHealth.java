@@ -66,7 +66,11 @@ public class CircuitHealth {
      * @return The current bucket index
      */
     public int getCurrentBucketId() {
-        long elapsedMillis = Instant.now().toEpochMilli() - startTime.toEpochMilli();
+        return getBucketId(Instant.now());
+    }
+
+    private int getBucketId(Instant time) {
+        long elapsedMillis = time.toEpochMilli() - startTime.toEpochMilli();
         long windowElapsed = elapsedMillis % timeWindowMillis;
         return (int) ((windowElapsed / bucketSizeMillis) % numberOfBuckets);
     }
@@ -75,7 +79,10 @@ public class CircuitHealth {
      * Prepares the rolling window by resetting stale buckets.
      */
     public void prepareRollingWindow() {
-        Instant currentTime = Instant.now();
+        prepareRollingWindow(Instant.now());
+    }
+
+    private void prepareRollingWindow(Instant currentTime) {
         long idleTimeMillis = currentTime.toEpochMilli() - lastRequestTime.toEpochMilli();
 
         // If idle longer than entire window, reset all buckets
@@ -84,7 +91,7 @@ public class CircuitHealth {
             return;
         }
 
-        int currentBucketId = getCurrentBucketId();
+        int currentBucketId = getBucketId(currentTime);
 
         // Reset buckets that have become stale
         if (currentBucketId == lastUsedBucketId && idleTimeMillis > timeWindowMillis) {
@@ -172,10 +179,17 @@ public class CircuitHealth {
      * Records a failed request in the current bucket.
      */
     public void recordFailure() {
-        int bucketId = getCurrentBucketId();
+        // The request was counted in the bucket current when it started; a slow request can end in a later one.
+        // One clock read, so the bucket prepared is the bucket that receives the failure.
+        Instant now = Instant.now();
+        prepareRollingWindow(now);
+        int bucketId = getBucketId(now);
         buckets[bucketId].incrementFailureCount();
+        lastUsedBucketId = bucketId;
         lastRequestSuccess = false;
-        lastErrorTime = Instant.now();
+        lastErrorTime = now;
+        // Anchors the window to the request's end, so the failure of a request longer than the window survives.
+        lastRequestTime = lastErrorTime;
     }
 
     public boolean isLastRequestSuccess() {
