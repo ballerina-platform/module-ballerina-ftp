@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - [Report a deleted file once, however many polls listed it](https://github.com/ballerina-platform/ballerina-library/issues/9288)
 - [Report deletions when the watched directory becomes empty](https://github.com/ballerina-platform/ballerina-library/issues/9380)
+- [Match text captured by `targetPattern` literally in `fileDependencyConditions.requiredFiles`](https://github.com/ballerina-platform/ballerina-library/issues/9475)
+- [Keep polling when an optional capture group in `fileDependencyConditions.targetPattern` does not match](https://github.com/ballerina-platform/ballerina-library/issues/9483)
 
 ## [2.22.0] - 2026-10-08
 

@@ -37,7 +37,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
@@ -45,8 +44,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 /**
  * Provides the capability to process a file and move/delete it afterwards.
@@ -418,14 +419,8 @@ public class RemoteFileSystemConsumer {
                 continue;
             }
 
-            // Extract capture groups for substitution
-            Map<String, String> captureGroups = new HashMap<>();
-            for (int i = 0; i <= matcher.groupCount(); i++) {
-                captureGroups.put("$" + i, matcher.group(i));
-            }
-
             // Check required files based on matching mode
-            if (!checkRequiredFiles(condition, captureGroups)) {
+            if (!checkRequiredFiles(condition, matcher)) {
                 return false;
             }
         }
@@ -436,23 +431,26 @@ public class RemoteFileSystemConsumer {
     /**
      * Check if required files exist based on the matching mode.
      *
-     * @param condition     The dependency condition
-     * @param captureGroups Map of capture groups from the target pattern match
+     * @param condition The dependency condition
+     * @param target    The match of the target pattern against the file name
      * @return true if required files exist according to matching mode
      */
     private boolean checkRequiredFiles(FileDependencyCondition condition,
-                                       Map<String, String> captureGroups) throws FileSystemException {
+                                       MatchResult target) throws FileSystemException {
         List<String> requiredPatterns = condition.getRequiredFiles();
         String matchingMode = condition.getMatchingMode();
 
-        // Substitute capture groups in required file patterns
-        List<String> resolvedPatterns = new ArrayList<>();
+        // A pattern that resolves to an invalid regex is null and matches no file; the other patterns still count
+        List<Pattern> resolvedPatterns = new ArrayList<>();
         for (String pattern : requiredPatterns) {
-            String resolved = pattern;
-            for (Map.Entry<String, String> entry : captureGroups.entrySet()) {
-                resolved = resolved.replace(entry.getKey(), entry.getValue());
+            String resolved = resolveRequiredPattern(pattern, target);
+            try {
+                resolvedPatterns.add(Pattern.compile(resolved));
+            } catch (PatternSyntaxException e) {
+                log.warn("Required file pattern '{}' resolves to an invalid regex for file '{}': {}", pattern,
+                        target.group(), e.getDescription());
+                resolvedPatterns.add(null);
             }
-            resolvedPatterns.add(resolved);
         }
 
         // Get all files in the listening directory (shallow, non-recursive)
@@ -467,10 +465,10 @@ public class RemoteFileSystemConsumer {
         // Count matches based on matching mode
         if (FtpConstants.DEPENDENCY_MATCHING_MODE_ALL.equals(matchingMode)) {
             // All patterns must have at least one match
-            for (String pattern : resolvedPatterns) {
+            for (Pattern pattern : resolvedPatterns) {
                 boolean found = false;
                 for (String siblingName : siblingNames) {
-                    if (siblingName.matches(pattern)) {
+                    if (pattern != null && pattern.matcher(siblingName).matches()) {
                         found = true;
                         break;
                     }
@@ -483,9 +481,9 @@ public class RemoteFileSystemConsumer {
 
         } else if (FtpConstants.DEPENDENCY_MATCHING_MODE_ANY.equals(matchingMode)) {
             // At least one pattern must have a match
-            for (String pattern : resolvedPatterns) {
+            for (Pattern pattern : resolvedPatterns) {
                 for (String siblingName : siblingNames) {
-                    if (siblingName.matches(pattern)) {
+                    if (pattern != null && pattern.matcher(siblingName).matches()) {
                         return true;
                     }
                 }
@@ -495,15 +493,64 @@ public class RemoteFileSystemConsumer {
         } else {
             // Exact count of files must match (across all patterns)
             int matchCount = 0;
-            for (String pattern : resolvedPatterns) {
+            for (Pattern pattern : resolvedPatterns) {
                 for (String siblingName : siblingNames) {
-                    if (siblingName.matches(pattern)) {
+                    if (pattern != null && pattern.matcher(siblingName).matches()) {
                         matchCount++;
                     }
                 }
             }
             return matchCount == condition.getRequiredFileCount();
         }
+    }
+
+    private static String resolveRequiredPattern(String pattern, MatchResult target) {
+        StringBuilder resolved = new StringBuilder();
+        boolean quoted = false;
+        int i = 0;
+        while (i < pattern.length()) {
+            char c = pattern.charAt(i);
+            int digitStart = i + 1;
+            if (c == '\\' && digitStart < pattern.length()) {
+                char escaped = pattern.charAt(digitStart);
+                if (!quoted || escaped == 'E') {
+                    // An escape outside a quoted region, or the \E that ends one, is copied as one unit
+                    quoted = !quoted && escaped == 'Q';
+                    resolved.append(c).append(escaped);
+                    i += 2;
+                    continue;
+                }
+            }
+            if (c != '$' || digitStart >= pattern.length() || !Character.isDigit(pattern.charAt(digitStart))) {
+                resolved.append(c);
+                i++;
+                continue;
+            }
+            int group = pattern.charAt(digitStart) - '0';
+            if (group > target.groupCount()) {
+                // A reference to a group that does not exist stays as written
+                resolved.append(c);
+                i++;
+                continue;
+            }
+            // Further digits extend the group number while it still names a group, as in Matcher.appendReplacement
+            int end = digitStart + 1;
+            while (end < pattern.length() && Character.isDigit(pattern.charAt(end))) {
+                int next = group * 10 + (pattern.charAt(end) - '0');
+                if (next > target.groupCount()) {
+                    break;
+                }
+                group = next;
+                end++;
+            }
+            // The captured text is part of a file name, so it is matched literally
+            String value = target.group(group) == null ? "" : target.group(group);
+            // Inside \Q...\E the quoted region is closed around the value, so no character of it or of the
+            // pattern next to it can end the region early
+            resolved.append(quoted ? "\\E" + Pattern.quote(value) + "\\Q" : Pattern.quote(value));
+            i = end;
+        }
+        return resolved.toString();
     }
 
     @ExcludeCoverageFromGeneratedReport
