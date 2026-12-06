@@ -18,6 +18,7 @@
 
 package io.ballerina.stdlib.ftp.client.circuitbreaker;
 
+import io.ballerina.runtime.api.values.BError;
 import io.ballerina.stdlib.ftp.exception.ErrorTypeProvider;
 import io.ballerina.stdlib.ftp.util.FtpErrorCodeAnalyzer;
 import io.ballerina.stdlib.ftp.util.FtpUtil;
@@ -58,6 +59,10 @@ public final class FailureCategorizer {
         // First, check if any exception in the chain implements ErrorTypeProvider
         Throwable current = throwable;
         while (current != null) {
+            // A file error's message carries the file name, which the message patterns below could match.
+            if (isFileError(current)) {
+                return null;
+            }
             FailureCategory category = categorizeByErrorTypeProvider(current);
             if (category != null) {
                 return category;
@@ -92,6 +97,19 @@ public final class FailureCategorizer {
         }
 
         return null;
+    }
+
+    private static boolean isFileError(Throwable throwable) {
+        String errorType;
+        if (throwable instanceof BError bError) {
+            errorType = bError.getType().getName();
+        } else if (throwable instanceof ErrorTypeProvider provider) {
+            errorType = provider.errorType();
+        } else {
+            return false;
+        }
+        return FtpUtil.ErrorType.FileNotFoundError.errorType().equals(errorType)
+                || FtpUtil.ErrorType.FileAlreadyExistsError.errorType().equals(errorType);
     }
 
     private static FailureCategory categorizeByErrorTypeProvider(Throwable throwable) {
@@ -162,8 +180,7 @@ public final class FailureCategorizer {
 
         // Connection errors - network/connectivity issues
         if (lower.contains("connection refused") ||
-                lower.contains("connection timed out") ||
-                lower.contains("connect timed out") ||
+                lower.contains("timed out") ||
                 lower.contains("network is unreachable") ||
                 lower.contains("no route to host") ||
                 lower.contains("host is unreachable") ||
@@ -189,6 +206,8 @@ public final class FailureCategorizer {
         if (lower.contains("connection reset") ||
                 lower.contains("broken pipe") ||
                 lower.contains("connection closed") ||
+                lower.contains("unexpectedly closed") ||
+                lower.contains("connection abort") ||
                 lower.contains("unexpected end") ||
                 lower.contains("stream closed") ||
                 lower.contains("socket closed") ||

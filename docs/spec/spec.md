@@ -500,7 +500,7 @@ foreach ftp:FileInfo file in files {
 
 ### 3.7 Retry
 
-`retryConfig` retries a read that failed for a reason that may pass — an `ftp:ConnectionError` or an `ftp:ServiceUnavailableError` — with exponential backoff. It covers the reads that load the whole file — `getBytes`, `getText`, `getJson`, `getXml`, and `getCsv` — and not the streaming reads, whose transfer happens later, as the stream is consumed.
+`retryConfig` retries a read that failed for a reason that may pass — an `ftp:ConnectionError`, an `ftp:ServiceUnavailableError`, or an `ftp:Error` caused by a read timeout or a dropped connection — with exponential backoff. It covers the reads that load the whole file — `getBytes`, `getText`, `getJson`, `getXml`, and `getCsv` — and not the streaming reads, whose transfer happens later, as the stream is consumed.
 
 ```ballerina
 public type RetryConfig record {|
