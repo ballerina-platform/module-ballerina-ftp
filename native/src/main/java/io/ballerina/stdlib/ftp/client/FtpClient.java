@@ -762,6 +762,14 @@ public class FtpClient {
         boolean isFile = inputContent.getBooleanValue(StringUtils.fromString(FtpConstants.INPUT_CONTENT_IS_FILE_KEY));
         boolean compressInput = inputContent.getBooleanValue(StringUtils.fromString(
                 FtpConstants.INPUT_CONTENT_COMPRESS_INPUT_KEY));
+        if (compressInput) {
+            String targetPath = inputContent.getStringValue(StringUtils.fromString(
+                    FtpConstants.INPUT_CONTENT_FILE_PATH_KEY)).getValue();
+            if (targetPath.isEmpty() || targetPath.endsWith("/")) {
+                return FtpUtil.createError("Cannot compress to '" + targetPath + "': the path does not name a file",
+                        Error.errorType());
+            }
+        }
         InputStream stream = FtpClientHelper.getUploadStream(env, clientConnector, inputContent, isFile);
         RemoteFileSystemMessage message;
         ByteArrayInputStream compressedStream = null;
