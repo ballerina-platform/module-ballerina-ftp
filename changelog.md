@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
+- [Apply `csvFailSafe` when CSV content is read as a stream](https://github.com/ballerina-platform/ballerina-library/issues/9287)
 - [Report a deleted file once, however many polls listed it](https://github.com/ballerina-platform/ballerina-library/issues/9288)
 - [Report deletions when the watched directory becomes empty](https://github.com/ballerina-platform/ballerina-library/issues/9380)
 

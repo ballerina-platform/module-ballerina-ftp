@@ -14,6 +14,7 @@
 // under the License.
 
 import ballerina/ftp;
+import ballerina/io;
 import ballerina/lang.runtime;
 import ballerina/test;
 import ballerina_tests/ftp_test_commons as commons;
@@ -702,4 +703,41 @@ function testCircuitBreaker_SelectiveCategory_AuthCategory_DoesNotTripOnFileErro
         "Circuit should remain CLOSED: file errors are not auth errors");
 
     check c->close();
+}
+
+type FailSafeRow record {|
+    string orderId;
+    string product;
+    int quantity;
+|};
+
+@test:Config {
+    groups: ["ftp-client-behaviour", "csv-fail-safe"]
+}
+function testGetCsvAsStream_CsvFailSafeSkipsBadRow() returns error? {
+    ftp:Client c = check new ({
+        protocol: ftp:FTP,
+        host: commons:FTP_HOST,
+        port: commons:AUTH_FTP_PORT,
+        auth: {credentials: {username: commons:FTP_USERNAME, password: commons:FTP_PASSWORD}},
+        csvFailSafe: {}
+    });
+    string path = commons:HOME_IN + "/beh-csv-failsafe-stream.csv";
+    check c->putText(path, "orderId,product,quantity\nA,x,1\nB,y,notanint\nC,z,3\n");
+
+    // The skipped row is logged to the working directory under the file name, without the remote directories
+    string errorLog = "beh-csv-failsafe-stream_error.log";
+    check io:fileWriteString(errorLog, "");
+
+    stream<FailSafeRow, error?> rows = check c->getCsvAsStream(path);
+    string[] ids = [];
+    check rows.forEach(function(FailSafeRow r) {
+        ids.push(r.orderId);
+    });
+
+    check c->delete(path);
+    check c->close();
+    test:assertEquals(ids, ["A", "C"], "The row that cannot be bound should be skipped");
+    string logged = check io:fileReadString(errorLog);
+    test:assertTrue(logged.length() > 0, "The skipped row should be logged in the working directory");
 }

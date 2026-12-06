@@ -974,3 +974,59 @@ function testFunctionConfig_CorruptCsv_OnErrorWithoutActions_FileStaysInSource()
 
     check contentFtpClient->delete(remotePath);
 }
+
+// csvFailSafe skips a row that cannot be bound when the handler takes a stream
+type FailSafeOrder record {|
+    string orderId;
+    string product;
+    int quantity;
+|};
+
+const CSV_FAILSAFE_STREAM_DIR = "/home/in/adv-csv-failsafe-stream";
+// One entry per handler call; the listener delivers the file again on each poll until it is removed.
+string[][] csvFailSafeStreamCalls = [];
+
+@test:Config {
+    groups: ["ftp-listener-advanced", "content"]
+}
+function testOnFileCsv_StreamWithCsvFailSafeSkipsBadRow() returns error? {
+    csvFailSafeStreamCalls = [];
+    check contentFtpClient->mkdir(CSV_FAILSAFE_STREAM_DIR);
+
+    ftp:Service svc = @ftp:ServiceConfig {path: CSV_FAILSAFE_STREAM_DIR}
+    service object {
+        remote function onFileCsv(stream<FailSafeOrder, error?> content) returns error? {
+            string[] ids = [];
+            check content.forEach(function(FailSafeOrder o) {
+                ids.push(o.orderId);
+            });
+            csvFailSafeStreamCalls.push(ids);
+        }
+    };
+
+    ftp:Listener l = check new ({
+        protocol: ftp:FTP,
+        host: commons:FTP_HOST,
+        port: commons:AUTH_FTP_PORT,
+        auth: {credentials: {username: commons:FTP_USERNAME, password: commons:FTP_PASSWORD}},
+        pollingInterval: 1,
+        csvFailSafe: {}
+    });
+    check l.attach(svc);
+    check l.'start();
+    runtime:registerListener(l);
+
+    string path = CSV_FAILSAFE_STREAM_DIR + "/orders.csv";
+    check contentFtpClient->putText(path, "orderId,product,quantity\nA,x,1\nB,y,notanint\nC,z,3\n");
+    boolean done = waitUntil(function() returns boolean { return csvFailSafeStreamCalls.length() > 0; }, 15);
+
+    runtime:deregisterListener(l);
+    check l.gracefulStop();
+    check contentFtpClient->delete(path);
+    check contentFtpClient->rmdir(CSV_FAILSAFE_STREAM_DIR);
+
+    test:assertTrue(done, "The handler should read the whole stream");
+    foreach string[] ids in csvFailSafeStreamCalls {
+        test:assertEquals(ids, ["A", "C"], "The row that cannot be bound should be skipped");
+    }
+}

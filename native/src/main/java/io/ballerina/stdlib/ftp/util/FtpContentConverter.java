@@ -205,8 +205,8 @@ public final class FtpContentConverter {
      *
      * @return BMap containing parse options
      */
-    private static BMap<BString, Object> createCsvParseOptions(boolean laxDataBinding,
-                                                               BMap<?, ?> csvFailSafeConfigs, String fileNamePrefix) {
+    public static BMap<BString, Object> createCsvParseOptions(boolean laxDataBinding,
+                                                              BMap<?, ?> csvFailSafeConfigs, String fileNamePrefix) {
         BMap<BString, Object> mapValue = ValueCreator.createRecordValue(
                 io.ballerina.lib.data.csvdata.utils.ModuleUtils.getModule(), "ParseOptions");
         if (csvFailSafeConfigs != null) {
@@ -241,8 +241,10 @@ public final class FtpContentConverter {
             String extension = fileObject.getName().getExtension();
             return extension.isEmpty() ? baseName : baseName.substring(0, baseName.length() - extension.length() - 1);
         }
+        // The log goes to the working directory, so only the file name of the remote path is kept
         String filePath = fileDetails.toString();
-        return filePath.replaceAll("\\.[^.]+$", "");
+        String fileName = filePath.substring(filePath.lastIndexOf('/') + 1);
+        return fileName.replaceAll("\\.[^.]+$", "");
     }
 
     /**
