@@ -734,7 +734,7 @@ public class FtpListenerHelper {
 
     private static void extractServerVfsConfigurations(BMap serviceEndpointConfig, Map<String, Object> params,
                                                    String protocol)
-            throws BallerinaFtpException {
+        throws BallerinaFtpException {
         extractTimeoutConfigurations(serviceEndpointConfig, params, protocol);
         extractFileTransferConfiguration(serviceEndpointConfig, params);
         extractCompressionConfiguration(serviceEndpointConfig, params);
