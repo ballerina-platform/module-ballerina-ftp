@@ -142,6 +142,9 @@ public class FtpConstants {
     public static final String FTP_DATA_TIMEOUT = "ftpDataTimeout";
     public static final String FTP_SOCKET_TIMEOUT = "ftpSocketTimeout";
     public static final String SFTP_SESSION_TIMEOUT = "sftpSessionTimeout";
+    public static final double DEFAULT_FTP_DATA_TIMEOUT = 120.0;
+    public static final double DEFAULT_FTP_SOCKET_TIMEOUT = 60.0;
+    public static final double DEFAULT_SFTP_SESSION_TIMEOUT = 300.0;
     public static final String FILE_TRANSFER_MODE = "fileTransferMode";
     public static final String SFTP_COMPRESSION = "sftpCompression";
     public static final String SFTP_KNOWN_HOSTS = "sftpSshKnownHosts";

@@ -613,7 +613,7 @@ public class FtpListenerHelper {
         configureServerAuthentication(serviceEndpointConfig, protocol, params);
         applyDefaultServerParams(serviceEndpointConfig, params);
         addFileAgeFilterParams(serviceEndpointConfig, params);
-        extractServerVfsConfigurations(serviceEndpointConfig, params);
+        extractServerVfsConfigurations(serviceEndpointConfig, params, protocol);
         
         return params;
     }
@@ -732,9 +732,10 @@ public class FtpListenerHelper {
         params.put(FtpConstants.PASSIVE_MODE, String.valueOf(true));
     }
 
-    private static void extractServerVfsConfigurations(BMap serviceEndpointConfig, Map<String, Object> params)
-            throws BallerinaFtpException {
-        extractTimeoutConfigurations(serviceEndpointConfig, params);
+    private static void extractServerVfsConfigurations(BMap serviceEndpointConfig, Map<String, Object> params,
+                                                   String protocol)
+        throws BallerinaFtpException {
+        extractTimeoutConfigurations(serviceEndpointConfig, params, protocol);
         extractFileTransferConfiguration(serviceEndpointConfig, params);
         extractCompressionConfiguration(serviceEndpointConfig, params);
         extractKnownHostsConfiguration(serviceEndpointConfig, params);

@@ -40,6 +40,7 @@ dependencies {
     implementation group: 'io.ballerina.lib', name: 'data.jsondata-native', version: "${stdlibDataJsonDataVersion}"
     implementation group: 'io.ballerina.lib', name: 'data.xmldata-native', version: "${stdlibDataXmlDataVersion}"
     implementation group: 'io.ballerina.lib', name: 'data.csv-native', version: "${stdlibDataCsvVersion}"
+    testImplementation group: 'org.testng', name: 'testng', version: "${testngVersion}"
 }
 
 checkstyle {
@@ -53,8 +54,9 @@ tasks.withType(Checkstyle) {
     exclude excludePattern
 }
 
-checkstyleMain.dependsOn(":checkstyle:downloadCheckstyleRuleFiles")
-
+tasks.withType(Checkstyle).configureEach {
+    dependsOn(":checkstyle:downloadCheckstyleRuleFiles")
+}
 compileJava {
     doFirst {
         options.compilerArgs = [
@@ -62,4 +64,8 @@ compileJava {
         ]
         classpath = files()
     }
+}
+
+test {
+    useTestNG()
 }

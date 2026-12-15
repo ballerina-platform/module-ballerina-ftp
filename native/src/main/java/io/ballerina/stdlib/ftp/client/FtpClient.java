@@ -193,15 +193,15 @@ public class FtpClient {
         if (basicConfigError != null) {
             return basicConfigError;
         }
-        
+
         Map<String, Object> ftpConfig = new HashMap<>(20);
         Object authError = configureAuthentication(config, protocol, ftpConfig);
         if (authError != null) {
             return authError;
         }
-        
+
         applyDefaultFtpConfig(config, ftpConfig);
-        Object vfsError = extractVfsConfigurations(config, ftpConfig);
+        Object vfsError = extractVfsConfigurations(config, ftpConfig, protocol);
         if (vfsError != null) {
             return vfsError;
         }
@@ -238,7 +238,7 @@ public class FtpClient {
 
             Object backOffFactorObj = retryConfig.get(StringUtils.fromString(FtpConstants.RETRY_BACKOFF_FACTOR));
             double backOffFactor = ((BDecimal) backOffFactorObj).floatValue();
-            
+
             Object maxWaitIntervalObj = retryConfig.get(StringUtils.fromString(FtpConstants.RETRY_MAX_WAIT_INTERVAL));
             double maxWaitInterval = ((BDecimal) maxWaitIntervalObj).floatValue();
 
@@ -274,18 +274,18 @@ public class FtpClient {
         return FtpUtil.validateRetryConfig(count, interval, backOffFactor, maxWaitInterval);
     }
 
-    private static Object configureAuthentication(BMap<Object, Object> config, String protocol, 
+    private static Object configureAuthentication(BMap<Object, Object> config, String protocol,
                                                    Map<String, Object> ftpConfig) {
         BMap auth = config.getMapValue(StringUtils.fromString(FtpConstants.ENDPOINT_CONFIG_AUTH));
         if (auth == null) {
             return null;
         }
-        
+
         Object validationError = validateAuthProtocolCombination(auth, protocol);
         if (validationError != null) {
             return validationError;
         }
-        
+
         Object pkError = configurePrivateKey(auth, ftpConfig);
         if (pkError != null) {
             return pkError;
@@ -300,12 +300,12 @@ public class FtpClient {
                 return ftpsError;
             }
         }
-        
+
         if (protocol.equals(FtpConstants.SCHEME_SFTP)) {
-            ftpConfig.put(ENDPOINT_CONFIG_PREFERRED_METHODS, 
+            ftpConfig.put(ENDPOINT_CONFIG_PREFERRED_METHODS,
                     FtpUtil.getPreferredMethodsFromAuthConfig(auth));
         }
-        
+
         return null;
     }
 
@@ -314,15 +314,15 @@ public class FtpClient {
                 FtpConstants.ENDPOINT_CONFIG_PRIVATE_KEY));
         final BMap secureSocket = auth.getMapValue(StringUtils.fromString(
                 FtpConstants.ENDPOINT_CONFIG_SECURE_SOCKET));
-        
+
         if (privateKey != null && !protocol.equals(FtpConstants.SCHEME_SFTP)) {
             return FtpUtil.createError("privateKey can only be used with SFTP protocol.", Error.errorType());
         }
-        
+
         if (secureSocket != null && !protocol.equals(FtpConstants.SCHEME_FTPS)) {
             return FtpUtil.createError("secureSocket can only be used with FTPS protocol.", Error.errorType());
         }
-        
+
         return null;
     }
 
@@ -357,9 +357,10 @@ public class FtpClient {
         ftpConfig.put(FtpConstants.AVOID_PERMISSION_CHECK, String.valueOf(true));
     }
 
-    private static Object extractVfsConfigurations(BMap<Object, Object> config, Map<String, Object> ftpConfig) {
+    private static Object extractVfsConfigurations(BMap<Object, Object> config, Map<String, Object> ftpConfig,
+                                                   String protocol) {
         try {
-            extractTimeoutConfigurations(config, ftpConfig);
+            extractTimeoutConfigurations(config, ftpConfig, protocol);
             extractFileTransferConfiguration(config, ftpConfig);
             extractCompressionConfiguration(config, ftpConfig);
             extractKnownHostsConfiguration(config, ftpConfig);
