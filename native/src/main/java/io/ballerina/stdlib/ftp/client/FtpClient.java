@@ -201,7 +201,7 @@ public class FtpClient {
         }
         
         applyDefaultFtpConfig(config, ftpConfig);
-        Object vfsError = extractVfsConfigurations(config, ftpConfig);
+        Object vfsError = extractVfsConfigurations(config, ftpConfig, protocol);
         if (vfsError != null) {
             return vfsError;
         }
@@ -357,9 +357,10 @@ public class FtpClient {
         ftpConfig.put(FtpConstants.AVOID_PERMISSION_CHECK, String.valueOf(true));
     }
 
-    private static Object extractVfsConfigurations(BMap<Object, Object> config, Map<String, Object> ftpConfig) {
+    private static Object extractVfsConfigurations(BMap<Object, Object> config, Map<String, Object> ftpConfig,
+                                                   String protocol) {
         try {
-            extractTimeoutConfigurations(config, ftpConfig);
+            extractTimeoutConfigurations(config, ftpConfig, protocol);
             extractFileTransferConfiguration(config, ftpConfig);
             extractCompressionConfiguration(config, ftpConfig);
             extractKnownHostsConfiguration(config, ftpConfig);

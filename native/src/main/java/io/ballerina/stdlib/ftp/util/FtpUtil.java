@@ -81,7 +81,8 @@ public class FtpUtil {
         // private constructor
     }
 
-    public static void extractTimeoutConfigurations(BMap<Object, Object> config, Map<String, Object> ftpProperties)
+    public static void extractTimeoutConfigurations(BMap<Object, Object> config, Map<String, Object> ftpProperties,
+                                                    String protocol)
             throws FtpInvalidConfigException {
         // Extract connectTimeout
         Object connectTimeoutObj = config.get(StringUtils.fromString(FtpConstants.CONNECT_TIMEOUT));
@@ -92,6 +93,15 @@ public class FtpUtil {
         // Extract socketConfig
         BMap socketConfig = config.getMapValue(StringUtils.fromString(FtpConstants.SOCKET_CONFIG));
         if (socketConfig == null) {
+            if (FtpConstants.SCHEME_FTP.equals(protocol)) {
+                ftpProperties.put(FtpConstants.FTP_DATA_TIMEOUT,
+                        String.valueOf(FtpConstants.DEFAULT_FTP_DATA_TIMEOUT));
+                ftpProperties.put(FtpConstants.FTP_SOCKET_TIMEOUT,
+                        String.valueOf(FtpConstants.DEFAULT_FTP_SOCKET_TIMEOUT));
+            } else if (FtpConstants.SCHEME_SFTP.equals(protocol)) {
+                ftpProperties.put(FtpConstants.SFTP_SESSION_TIMEOUT,
+                        String.valueOf(FtpConstants.DEFAULT_SFTP_SESSION_TIMEOUT));
+            }
             return;
         }
 
